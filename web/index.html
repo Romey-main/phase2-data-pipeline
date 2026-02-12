@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Unified Wallet App</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <main class="app-shell">
+    <aside class="menu">
+      <h1>Wallet App</h1>
+      <button class="tab active" data-tab="identity">Identity & Vehicle</button>
+      <button class="tab" data-tab="medical">Medical Bills</button>
+      <button class="tab" data-tab="payments">Payments</button>
+      <button class="tab" data-tab="crypto">Crypto + Market</button>
+    </aside>
+
+    <section class="content">
+      <div id="identity" class="tab-panel active">
+        <h2>Identity & Vehicle</h2>
+        <div class="grid">
+          <article class="card">
+            <h3>License + Verification</h3>
+            <form id="license-form">
+              <input name="full_name" placeholder="Full Name" required />
+              <input name="license_number" placeholder="License Number" required />
+              <input name="issuer" placeholder="Issuer" required />
+              <input name="expiry_date" type="date" required />
+              <label>License Picture<input id="license-image" type="file" accept="image/*" required /></label>
+              <label>Selfie Picture<input id="selfie-image" type="file" accept="image/*" required /></label>
+              <button type="submit">Submit License</button>
+            </form>
+            <ul id="license-list"></ul>
+          </article>
+
+          <article class="card">
+            <h3>Insurance</h3>
+            <form id="insurance-form">
+              <input name="holder_name" placeholder="Policy Holder" required />
+              <input name="policy_type" placeholder="Type (Auto/Health)" required />
+              <input name="provider" placeholder="Provider" required />
+              <input name="policy_number" placeholder="Policy Number" required />
+              <input name="expiry_date" type="date" required />
+              <button type="submit">Add Insurance</button>
+            </form>
+            <ul id="insurance-list"></ul>
+          </article>
+
+          <article class="card">
+            <h3>Registration</h3>
+            <form id="registration-form">
+              <input name="owner_name" placeholder="Owner Name" required />
+              <input name="vehicle_make_model" placeholder="Vehicle" required />
+              <input name="plate_number" placeholder="Plate" required />
+              <input name="registration_number" placeholder="Registration Number" required />
+              <input name="expiry_date" type="date" required />
+              <button type="submit">Add Registration</button>
+            </form>
+            <ul id="registration-list"></ul>
+          </article>
+        </div>
+      </div>
+
+      <div id="medical" class="tab-panel">
+        <h2>Medical Bills</h2>
+        <div class="grid one-col">
+          <article class="card">
+            <form id="bill-form">
+              <input name="provider" placeholder="Provider" required />
+              <input name="patient_name" placeholder="Patient Name" required />
+              <input name="amount_due" placeholder="Amount" type="number" step="0.01" required />
+              <input name="due_date" type="date" required />
+              <button type="submit">Add Bill</button>
+            </form>
+            <ul id="bill-list"></ul>
+          </article>
+        </div>
+      </div>
+
+      <div id="payments" class="tab-panel">
+        <h2>Payments</h2>
+        <div class="grid">
+          <article class="card">
+            <h3>Debit Cards</h3>
+            <form id="debit-form">
+              <input name="cardholder_name" placeholder="Cardholder" required />
+              <input name="issuer" placeholder="Bank" required />
+              <input name="network" placeholder="Network" required />
+              <input name="last4" placeholder="Last 4" maxlength="4" required />
+              <input name="expiry_month" type="number" min="1" max="12" placeholder="Exp Month" required />
+              <input name="expiry_year" type="number" min="2025" placeholder="Exp Year" required />
+              <button type="submit">Add Debit Card</button>
+            </form>
+            <ul id="debit-list"></ul>
+          </article>
+
+          <article class="card">
+            <h3>Credit Cards</h3>
+            <form id="credit-form">
+              <input name="cardholder_name" placeholder="Cardholder" required />
+              <input name="issuer" placeholder="Bank" required />
+              <input name="network" placeholder="Network" required />
+              <input name="last4" placeholder="Last 4" maxlength="4" required />
+              <input name="expiry_month" type="number" min="1" max="12" placeholder="Exp Month" required />
+              <input name="expiry_year" type="number" min="2025" placeholder="Exp Year" required />
+              <button type="submit">Add Credit Card</button>
+            </form>
+            <ul id="credit-list"></ul>
+          </article>
+        </div>
+      </div>
+
+      <div id="crypto" class="tab-panel">
+        <h2>Crypto + Market Watcher</h2>
+        <div class="grid">
+          <article class="card">
+            <h3>Crypto Wallet</h3>
+            <form id="wallet-form">
+              <input name="wallet_name" placeholder="Wallet Name" required />
+              <input name="network" placeholder="Network" required />
+              <input name="address" placeholder="Address" required />
+              <input name="balance" type="number" step="0.0001" placeholder="Balance" />
+              <button type="submit">Add Wallet</button>
+            </form>
+            <ul id="wallet-list"></ul>
+          </article>
+
+          <article class="card">
+            <h3>Market Watcher</h3>
+            <button id="refresh-market" type="button">Refresh Market</button>
+            <ul id="market-list"></ul>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const jsonForm = (form) => Object.fromEntries(new FormData(form).entries());
+
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tabName));
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === tabName));
+    }
+
+    document.querySelectorAll('.tab').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    async function fileToDataUrl(file) {
+      return new Promise((resolve, reject) => {
+        const r = new FileReader();
+        r.onload = () => resolve(r.result);
+        r.onerror = reject;
+        r.readAsDataURL(file);
+      });
+    }
+
+    async function fetchAndRender(url, elementId, renderer) {
+      const data = await (await fetch(url)).json();
+      document.getElementById(elementId).innerHTML = data.map(renderer).join('');
+      return data;
+    }
+
+    async function loadAll() {
+      await Promise.all([
+        fetchAndRender('/api/licenses', 'license-list', l => `<li><strong>${l.full_name}</strong> · ${l.license_number} · Verified: ${l.verified ? '✅' : '❌'}<div class="thumbs"><img src="${l.license_image || ''}" alt="license"/><img src="${l.selfie_image || ''}" alt="selfie"/></div></li>`),
+        fetchAndRender('/api/insurance', 'insurance-list', i => `<li><strong>${i.policy_type}</strong> · ${i.provider} · #${i.policy_number}</li>`),
+        fetchAndRender('/api/registrations', 'registration-list', r => `<li><strong>${r.vehicle_make_model}</strong> · ${r.plate_number} · exp ${r.expiry_date}</li>`),
+        fetchAndRender('/api/medical-bills', 'bill-list', b => `<li><strong>${b.provider}</strong> · $${Number(b.amount_due).toFixed(2)} · ${b.status}</li>`),
+        fetchAndRender('/api/cards/debit', 'debit-list', c => `<li><strong>${c.issuer}</strong> ${c.network} · ****${c.last4}</li>`),
+        fetchAndRender('/api/cards/credit', 'credit-list', c => `<li><strong>${c.issuer}</strong> ${c.network} · ****${c.last4}</li>`),
+        fetchAndRender('/api/crypto-wallets', 'wallet-list', w => `<li><strong>${w.wallet_name}</strong> (${w.network}) · ${w.balance}</li>`),
+        fetchAndRender('/api/market-watcher', 'market-list', m => `<li><strong>${m.symbol}</strong> $${m.price} <span class="${m.change >= 0 ? 'up' : 'down'}">${m.change >= 0 ? '+' : ''}${m.change} (${m.percent_change >= 0 ? '+' : ''}${m.percent_change}%)</span></li>`)
+      ]);
+    }
+
+    async function bindForm(formId, endpoint) {
+      document.getElementById(formId).addEventListener('submit', async (e) => {
+        e.preventDefault();
+        await fetch(endpoint, {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify(jsonForm(e.target))
+        });
+        e.target.reset();
+        loadAll();
+      });
+    }
+
+    document.getElementById('license-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const payload = jsonForm(e.target);
+      const licenseFile = document.getElementById('license-image').files[0];
+      const selfieFile = document.getElementById('selfie-image').files[0];
+      payload.license_image = await fileToDataUrl(licenseFile);
+      payload.selfie_image = await fileToDataUrl(selfieFile);
+
+      const created = await fetch('/api/licenses', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(payload)
+      });
+      if (created.ok) {
+        const licenses = await (await fetch('/api/licenses')).json();
+        if (licenses[0]) {
+          await fetch(`/api/licenses/${licenses[0].id}/verify`, {method: 'POST'});
+        }
+      }
+      e.target.reset();
+      loadAll();
+    });
+
+    bindForm('insurance-form', '/api/insurance');
+    bindForm('registration-form', '/api/registrations');
+    bindForm('bill-form', '/api/medical-bills');
+    bindForm('debit-form', '/api/cards/debit');
+    bindForm('credit-form', '/api/cards/credit');
+    bindForm('wallet-form', '/api/crypto-wallets');
+
+    document.getElementById('refresh-market').addEventListener('click', () => {
+      fetchAndRender('/api/market-watcher', 'market-list', m => `<li><strong>${m.symbol}</strong> $${m.price} <span class="${m.change >= 0 ? 'up' : 'down'}">${m.change >= 0 ? '+' : ''}${m.change} (${m.percent_change >= 0 ? '+' : ''}${m.percent_change}%)</span></li>`);
+    });
+
+    loadAll();
+  </script>
+</body>
+</html>
